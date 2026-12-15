@@ -6,6 +6,9 @@ type Props = {
   description?: string;
   ctaLabel?: string;
   ctaHref?: string;
+  /** Optional outlined second button; rendered only when both are set. */
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
   imageSrc?: string;
 };
 
@@ -14,6 +17,8 @@ export function FullBleedCta({
   description = "Lorem ipsum dolor sit amet, consectetur incididunt ut <span class='font-bold'>labore et dolore magna aliqua!</span>",
   ctaLabel = "Shop Safety Ties",
   ctaHref = "/shop",
+  secondaryCtaLabel,
+  secondaryCtaHref,
   imageSrc = "/images/shaw-security-image-005.jpg",
 }: Props) {
   return (
@@ -40,12 +45,22 @@ export function FullBleedCta({
           <div className="relative z-10 mx-auto px-6 text-center">
             <h2 className="text-5xl font-semibold text-white sm:text-5xl lg:text-6xl" dangerouslySetInnerHTML={{ __html: headline }}></h2>
             <p className="mt-5 text-lg leading-relaxed text-white" dangerouslySetInnerHTML={{ __html: description }}></p>
-            <Link
-              href={ctaHref}
-              className="mt-10 inline-block bg-brand px-8 py-4 text-base font-semibold text-white shadow-lg transition-colors hover:bg-brand-dark"
-            >
-              {ctaLabel}
-            </Link>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+              <Link
+                href={ctaHref}
+                className="inline-block border-2 border-transparent bg-brand px-8 py-4 text-base font-semibold text-white shadow-lg transition-colors hover:bg-brand-dark"
+              >
+                {ctaLabel}
+              </Link>
+              {secondaryCtaLabel && secondaryCtaHref && (
+                <Link
+                  href={secondaryCtaHref}
+                  className="inline-block border-2 border-white px-8 py-4 text-base font-semibold text-white transition-colors hover:bg-white hover:text-gray-900"
+                >
+                  {secondaryCtaLabel}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </div>

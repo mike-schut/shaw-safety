@@ -37,6 +37,7 @@ export type ProductVariant = {
   image: ShopifyImage | null;
   images?: ShopifyImage[];
   tieredPricing?: PriceTier[];
+  sku?: string;
 };
 
 export type Product = {
@@ -84,6 +85,8 @@ export type LocalCartItem = {
   price: Money;
   image: ShopifyImage | null;
   quantity: number;
+  /** Qty +/- step in the cart. Zip ties sell in 100-bag cases; omitted = 100. */
+  quantityStep?: number;
 };
 
 export type LocalCart = {

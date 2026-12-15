@@ -209,7 +209,12 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
   const { addItem, openCart } = useCart();
 
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(initialOptions);
-  const [quantity, setQuantity] = useState(100); // quantity is in bags; min 100, step 100
+  // Zip ties sell in 100-bag cases. Products tagged "Apparel" in WooCommerce
+  // (e.g. safety vests) sell individually: qty step 1, price "each", and the
+  // zip-tie-specific highlights/specs/case messaging are hidden.
+  const soldIndividually = product.tags.includes("Apparel");
+  const qtyStep = soldIndividually ? 1 : 100;
+  const [quantity, setQuantity] = useState(qtyStep); // ties: bags, min 100, step 100
 
   // Client-side fallback: read ?variant=ID from the actual browser URL.
   // This runs after hydration and corrects any mismatch caused by CDN caching
@@ -226,7 +231,7 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
     setSelectedOptions((prev) => ({ ...prev, ...update }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [specsOpen, setSpecsOpen] = useState(true);
-  const [descOpen, setDescOpen] = useState(false);
+  const [descOpen, setDescOpen] = useState(product.tags.includes("Apparel"));
   const [mobileSliderIndex, setMobileSliderIndex] = useState(0);
 
   const selectedVariant =
@@ -265,8 +270,8 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
   }, [selectedVariant?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleQtyChange(val: number) {
-    const snapped = Math.round(val / 100) * 100;
-    setQuantity(Math.max(100, snapped));
+    const snapped = Math.round(val / qtyStep) * qtyStep;
+    setQuantity(Math.max(qtyStep, snapped));
   }
 
   function handleAdd() {
@@ -279,6 +284,7 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
       price: { amount: effectivePricePerBag, currencyCode },
       image: selectedVariant.image,
       quantity,
+      quantityStep: qtyStep,
     });
     openCart();
   }
@@ -296,7 +302,7 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
       <div className="space-y-4">
         {/* Tags */}
         <div className="flex flex-wrap gap-2 -mt-2 lg:mt-0 lg:pt-2">
-          {TAGS.map((tag) => (
+          {(soldIndividually ? [] : TAGS).map((tag) => (
             <span
               key={tag}
               className="border border-brand px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand"
@@ -309,12 +315,14 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
         {/* Title */}
         <h1 className="text-3xl font-semibold text-gray-900 sm:text-4xl">{product.title}</h1>
 
-        {/* Rating */}
-        <StarRating />
+        {/* Rating (hardcoded zip-tie reviews) */}
+        {!soldIndividually && <StarRating />}
 
         {/* SKU + Stock */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600">
-          <span>SKU: <strong>{SKU}</strong></span>
+          {(soldIndividually ? selectedVariant?.sku : SKU) && (
+            <span>SKU: <strong>{soldIndividually ? selectedVariant?.sku : SKU}</strong></span>
+          )}
           <span className="flex items-center gap-1.5">
             <span
               className="h-2.5 w-2.5 flex-shrink-0"
@@ -380,11 +388,15 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
         <div className="space-y-1">
           <p className="text-5xl font-bold text-gray-900">
             {formatPrice(effectivePricePerBag, currencyCode)}
-            <span className="ml-2 text-base font-normal text-gray-500">/ 100 count bag</span>
+            <span className="ml-2 text-base font-normal text-gray-500">
+              {soldIndividually ? "each" : "/ 100 count bag"}
+            </span>
           </p>
-          <p className="text-sm text-gray-500">
-            {formatPrice((parseFloat(effectivePricePerBag) * BAGS_PER_CASE).toFixed(2), currencyCode)} per case
-          </p>
+          {!soldIndividually && (
+            <p className="text-sm text-gray-500">
+              {formatPrice((parseFloat(effectivePricePerBag) * BAGS_PER_CASE).toFixed(2), currencyCode)} per case
+            </p>
+          )}
         </div>
 
         {/* Variant options */}
@@ -421,7 +433,7 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
         )}
 
         {/* Tiered pricing table */}
-        {selectedVariant?.tieredPricing && selectedVariant.tieredPricing.length > 0 && (
+        {selectedVariant?.tieredPricing && selectedVariant.tieredPricing.length > 1 && (
           <TieredPricingTable
             tiers={selectedVariant.tieredPricing}
             basePrice={selectedVariant.price.amount}
@@ -433,16 +445,20 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
         {/* Quantity + Add to cart */}
         <div className="space-y-2">
           <div className="flex items-baseline justify-between">
-            <label className="text-sm font-medium text-gray-700">Qty (bags)</label>
-            <span className="text-xs text-gray-500">
-              = {(quantity * TIES_PER_BAG).toLocaleString()} ties
-            </span>
+            <label className="text-sm font-medium text-gray-700">
+              {soldIndividually ? "Qty" : "Qty (bags)"}
+            </label>
+            {!soldIndividually && (
+              <span className="text-xs text-gray-500">
+                = {(quantity * TIES_PER_BAG).toLocaleString()} ties
+              </span>
+            )}
           </div>
           <div className="flex items-stretch gap-3">
             {/* Quantity selector */}
             <div className="flex border border-gray-300">
               <button
-                onClick={() => handleQtyChange(quantity - 100)}
+                onClick={() => handleQtyChange(quantity - qtyStep)}
                 className="flex w-10 items-center justify-center text-gray-600 hover:bg-gray-100 transition-colors text-lg font-medium"
                 aria-label="Decrease quantity"
               >
@@ -450,14 +466,14 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
               </button>
               <input
                 type="number"
-                min={100}
-                step={100}
+                min={qtyStep}
+                step={qtyStep}
                 value={quantity}
-                onChange={(e) => handleQtyChange(parseInt(e.target.value) || 100)}
+                onChange={(e) => handleQtyChange(parseInt(e.target.value) || qtyStep)}
                 className="w-16 border-x border-gray-300 text-center text-sm font-medium text-gray-900 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <button
-                onClick={() => handleQtyChange(quantity + 100)}
+                onClick={() => handleQtyChange(quantity + qtyStep)}
                 className="flex w-10 items-center justify-center text-gray-600 hover:bg-gray-100 transition-colors text-lg font-medium"
                 aria-label="Increase quantity"
               >
@@ -484,7 +500,9 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
         {/* Subtotal */}
         <div className="bg-white border border-gray-200 p-4 flex items-center justify-between">
           <span className="text-sm font-medium text-gray-700 lg:text-base">
-            Subtotal ({quantity} {quantity === 1 ? "bag" : "bags"} / {(quantity * TIES_PER_BAG).toLocaleString()} zip ties)
+            {soldIndividually
+              ? `Subtotal (${quantity} ${quantity === 1 ? "item" : "items"})`
+              : `Subtotal (${quantity} ${quantity === 1 ? "bag" : "bags"} / ${(quantity * TIES_PER_BAG).toLocaleString()} zip ties)`}
           </span>
           <span className="text-2xl font-bold text-gray-900">
             {formatPrice((parseFloat(effectivePricePerBag) * quantity).toFixed(2), currencyCode)}
@@ -492,6 +510,7 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
         </div>
 
         {/* Minimum order callout */}
+        {!soldIndividually && (
         <div className="flex items-start gap-3 border border-gray-200 bg-gray-50 px-4 py-3">
           <svg className="h-4 w-4 flex-shrink-0 mt-0.5 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -500,7 +519,10 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
             To maintain low prices we only sell 10,000 count cases.
           </p>
         </div>
+        )}
 
+        {/* Product highlights + specs are zip-tie specific (hardcoded) */}
+        {!soldIndividually && (<>
         {/* Product highlights */}
         <div className="hidden lg:block border-t border-gray-200 pt-4">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700 mb-3">Highlights</h3>
@@ -550,6 +572,7 @@ export function ProductClientWrapper({ product, initialOptions }: Props) {
             </dl>
           )}
         </div>
+        </>)}
 
         {/* Description accordion */}
         {product.descriptionHtml && (

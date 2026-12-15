@@ -112,6 +112,18 @@ async function wcGet<T>(path: string, params: Record<string, string> = {}): Prom
     throw new Error(`WooCommerce API error ${res.status} on ${path} (${url.search}): ${body}`);
   }
 
+  // A 2xx status doesn't guarantee a JSON body — a hosting-level WAF/bot
+  // challenge can answer with e.g. a 202 and an HTML page (seen live: a
+  // SiteGround anti-bot redirect at /.well-known/sgcaptcha/...), which
+  // used to crash here with a cryptic "Unexpected token '<'" from
+  // res.json() instead of a clear, diagnosable error.
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) {
+    const body = await res.text().catch(() => "");
+    console.error(`[wcGet] ← ${res.status} ${path} — non-JSON response (content-type: ${contentType}): ${body.slice(0, 500)}`);
+    throw new Error(`WooCommerce API returned non-JSON (${res.status}, content-type: ${contentType}) on ${path} (${url.search})`);
+  }
+
   const json = await res.json();
   console.log(`[wcGet] ← ${res.status} ${path} — ${Array.isArray(json) ? `${json.length} item(s)` : "object"}`);
   return json as T;
@@ -175,6 +187,7 @@ function normalizeVariation(v: WcVariation): ProductVariant {
     tieredPricing: tieredRaw
       ? (JSON.parse(tieredRaw) as { minQty: number; maxQty: number | null; price: string }[])
       : undefined,
+    sku: v.sku || undefined,
   };
 }
 

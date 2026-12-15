@@ -6,6 +6,9 @@ type HeroProps = {
   headline?: string;
   ctaLabel?: string;
   ctaHref?: string;
+  /** Optional outlined second button; rendered only when both are set. */
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
   imageSrc?: string;
 };
 
@@ -14,6 +17,8 @@ export function Hero({
   headline = "Industrial Zip Ties\nSecuring Fleets For Less",
   ctaLabel = "Shop Safety Ties",
   ctaHref = "/shop",
+  secondaryCtaLabel,
+  secondaryCtaHref,
   imageSrc = "/images/shaw-security-image-001.jpg",
 }: HeroProps) {
   return (
@@ -57,12 +62,14 @@ export function Hero({
               >
                 {ctaLabel}
               </Link>
-              {/* <Link
-                href="/collections/safety-vests"
-                className="inline-block border-2 border-white px-8 py-4 text-base font-semibold text-white transition-colors hover:bg-white hover:text-gray-900"
-              >
-                Shop Safety Vests
-              </Link> */}
+              {secondaryCtaLabel && secondaryCtaHref && (
+                <Link
+                  href={secondaryCtaHref}
+                  className="inline-block border-2 border-white px-8 py-4 text-base font-semibold text-white transition-colors hover:bg-white hover:text-gray-900"
+                >
+                  {secondaryCtaLabel}
+                </Link>
+              )}
             </div>
           </div>
         </div>

@@ -64,7 +64,7 @@ export function Navbar() {
           </div>
 
           {/* Nav links */}
-          {/* <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden md:flex items-center gap-6">
             <Link
               href="/products/high-visibility-zip-ties"
               className="text-base font-semibold text-gray-700 hover:text-brand transition-colors whitespace-nowrap"
@@ -77,7 +77,7 @@ export function Navbar() {
             >
               Shop Safety Vests
             </Link>
-          </nav> */}
+          </nav>
 
           {/* Search — grows to fill available space */}
           {/* <div className="flex-1 hidden sm:block">

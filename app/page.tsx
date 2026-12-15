@@ -22,7 +22,10 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero />
+      <Hero
+        secondaryCtaLabel="Shop Safety Vests"
+        secondaryCtaHref="/collections/safety-vests"
+      />
       <TrustBanner />
       <FeaturedProducts product={featuredProduct} />
       <FeatureSplit />

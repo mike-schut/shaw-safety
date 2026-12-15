@@ -9,6 +9,7 @@ import type { LocalCartItem } from "@/lib/types";
 export function CartItem({ item }: { item: LocalCartItem }) {
   const { updateItem, removeItem } = useCart();
   const lineTotal = (parseFloat(item.price.amount) * item.quantity).toFixed(2);
+  const step = item.quantityStep ?? 100;
 
   return (
     <div className="flex gap-4 py-4">
@@ -44,8 +45,8 @@ export function CartItem({ item }: { item: LocalCartItem }) {
         <div className="mt-2 flex items-center gap-2">
           <button
             onClick={() => {
-              const next = item.quantity - 100;
-              if (next < 100) removeItem(item.variantId);
+              const next = item.quantity - step;
+              if (next < step) removeItem(item.variantId);
               else updateItem(item.variantId, next);
             }}
             className="flex h-6 w-6 items-center justify-center border border-gray-300 text-sm hover:bg-gray-100"
@@ -55,7 +56,7 @@ export function CartItem({ item }: { item: LocalCartItem }) {
           </button>
           <span className="w-10 text-center text-sm">{item.quantity}</span>
           <button
-            onClick={() => updateItem(item.variantId, item.quantity + 100)}
+            onClick={() => updateItem(item.variantId, item.quantity + step)}
             className="flex h-6 w-6 items-center justify-center border border-gray-300 text-sm hover:bg-gray-100"
             aria-label="Increase quantity"
           >
